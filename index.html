@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ekstre Özeti – Banka ekstresinden gelir-gider özeti</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%231f3864%27/%3E%3Cpath d=%27M8 22V14h4v8zm6 0V9h4v13zm6 0v-6h4v6z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<meta name="description" content="Banka ekstrenizi yükleyin; hareketler kalemlere ayrılsın, aylık gelir-gider özeti ve grafikler çıksın. Dosyanız tarayıcınızdan çıkmaz.">
+<script src="lib/xlsx.full.min.js"></script>
+<script src="lib/chart.umd.js"></script>
+<style>
+:root{--lacivert:#1f3864;--mavi:#2f5597;--murekkep:#1f2933;--gri:#5b6573;--cizgi:#d9dee6;--zemin:#f4f6fa;--kart:#fff;--gelir:#0f8a5f;--gider:#c2571a;--uyari:#fff6d6;--uyari-cizgi:#e6c75a}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--murekkep);background:var(--zemin);font-size:15px;line-height:1.45}
+header{background:var(--lacivert);color:#fff;padding:22px 20px 20px}
+.ic{max-width:1120px;margin:0 auto}
+header h1{margin:0;font-size:26px;letter-spacing:.2px}
+header p{margin:6px 0 0;color:#d5dff1;max-width:70ch}
+.rozet{display:inline-block;margin-top:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:4px 12px;font-size:13px}
+main{padding:20px}
+.kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.kart h2{margin:0 0 10px;font-size:17px;color:var(--lacivert)}
+.dugmeler{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,.dosya-etiket{font:inherit;border-radius:8px;border:1px solid var(--cizgi);background:#fff;color:var(--murekkep);padding:9px 14px;cursor:pointer}
+button:hover,.dosya-etiket:hover{border-color:var(--mavi)}
+button:focus-visible,.dosya-etiket:focus-within,select:focus-visible,input:focus-visible{outline:3px solid #9db7e8;outline-offset:1px}
+.birincil{background:var(--mavi);border-color:var(--mavi);color:#fff;font-weight:600}
+.birincil:hover{background:var(--lacivert)}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.durum{margin-top:12px;padding:10px 12px;border-radius:8px;background:#eef2f8;border-left:4px solid var(--mavi);display:none}
+.durum.hata{background:#fdecea;border-left-color:#b3261e}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi div{background:#fff;border:1px solid var(--cizgi);border-radius:10px;padding:12px 14px}
+.kpi span{display:block;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--gri);font-weight:700}
+.kpi b{display:block;font-size:22px;margin-top:2px;font-variant-numeric:tabular-nums}
+.gelir{color:var(--gelir)}.gider{color:var(--gider)}
+.grafikler{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.grafikler>div,.kart{min-width:0}
+.grafik-kutu{position:relative;height:260px}
+.sekmeler{display:flex;gap:6px;border-bottom:1px solid var(--cizgi);margin:-4px 0 12px}
+.sekmeler button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 12px;color:var(--gri);font-weight:600}
+.sekmeler button[aria-selected=true]{color:var(--lacivert);border-bottom-color:var(--mavi)}
+.tablo-sar{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--cizgi);text-align:left;white-space:nowrap}
+th{background:#eef2f8;color:var(--lacivert);font-size:13px;position:sticky;top:0}
+td.sayi,th.sayi{text-align:right;font-variant-numeric:tabular-nums}
+tr.grup td{background:#f7f9fc;font-weight:700;color:var(--lacivert)}
+tr.toplam td{font-weight:700;border-top:2px solid var(--lacivert)}
+tr.bekliyor td{background:var(--uyari)}
+td.aciklama{white-space:normal;min-width:220px}
+select,input[type=text]{font:inherit;padding:6px 8px;border:1px solid var(--cizgi);border-radius:6px;background:#fff;max-width:100%}
+.etiket{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#e8edf5;color:var(--lacivert)}
+.etiket.elle{background:#e6f4ee;color:var(--gelir)}
+.etiket.bekliyor{background:var(--uyari);border:1px solid var(--uyari-cizgi);color:#7a5b00}
+.satir-arac{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.kucuk{font-size:13px;color:var(--gri)}
+.bos{color:var(--gri);padding:18px 4px}
+.kural-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+footer{max-width:1120px;margin:0 auto;padding:4px 20px 28px;color:var(--gri);font-size:13px}
+footer a{color:var(--mavi)}
+[hidden]{display:none!important}
+@media (max-width:820px){.kpi{grid-template-columns:1fr 1fr}.grafikler{grid-template-columns:minmax(0,1fr)}header h1{font-size:22px}main{padding:12px}.kpi b{font-size:18px}.sekmeler{overflow-x:auto}}
+@media print{header .rozet,.dugmeler,.sekmeler,.satir-arac,footer,#kartYukle{display:none!important}body{background:#fff}.kart{border:none;padding:0}main{padding:0}header{background:#fff;color:#000;padding:0 0 8px}header p{color:#333}}
+</style>
+</head>
+<body>
+<header><div class="ic">
+  <h1>Ekstre Özeti</h1>
+  <p>Banka ekstrenizi yükleyin; hareketler gelir-gider kalemlerine kendiliğinden ayrılsın, aylık özet tablosu ve grafikler çıksın.</p>
+  <span class="rozet">Dosyanız tarayıcınızdan çıkmaz; hiçbir sunucuya gönderilmez.</span>
+</div></header>
+
+<main><div class="ic">
+  <section class="kart" id="kartYukle">
+    <h2>1. Ekstreyi yükleyin</h2>
+    <div class="dugmeler">
+      <label class="dosya-etiket birincil">Dosya seç (.xlsx, .xls, .csv)<input type="file" id="dosya" accept=".xlsx,.xls,.csv" multiple></label>
+      <button id="ornekDugme" type="button">Örnek veriyle dene</button>
+      <button id="temizleDugme" type="button">Temizle</button>
+      <span class="kucuk">Dosyada <b>Tarih</b>, <b>Açıklama</b> ve <b>Tutar</b> (ya da Borç / Alacak) sütunları olmalı.</span>
+    </div>
+    <div class="durum" id="durum" role="status" aria-live="polite"></div>
+  </section>
+
+  <div id="sonuclar" hidden>
+    <div class="kpi" aria-label="Özet rakamlar">
+      <div><span>Toplam gelir</span><b class="gelir" id="kGelir">0,00</b></div>
+      <div><span>Toplam gider</span><b class="gider" id="kGider">0,00</b></div>
+      <div><span>Net (gelir − gider)</span><b id="kNet">0,00</b></div>
+      <div><span>Kalem bekleyen</span><b id="kBekleyen">0</b></div>
+    </div>
+
+    <section class="kart">
+      <h2>2. Grafikler</h2>
+      <div class="grafikler">
+        <div><div class="kucuk">Aylara göre gelir ve gider (TL)</div><div class="grafik-kutu"><canvas id="gAylik" role="img" aria-label="Aylara göre gelir ve gider çubuk grafiği"></canvas></div></div>
+        <div><div class="kucuk">Kalemlere göre gider (TL)</div><div class="grafik-kutu"><canvas id="gKalem" role="img" aria-label="Kalemlere göre gider çubuk grafiği"></canvas></div></div>
+      </div>
+    </section>
+
+    <section class="kart">
+      <h2>3. Ayrıntılar</h2>
+      <div class="sekmeler" role="tablist">
+        <button role="tab" aria-selected="true" data-sekme="ozet">Özet tablosu</button>
+        <button role="tab" aria-selected="false" data-sekme="hareket">Hareketler</button>
+        <button role="tab" aria-selected="false" data-sekme="kural">Kurallar</button>
+      </div>
+
+      <div data-panel="ozet">
+        <div class="satir-arac">
+          <button id="excelDugme" type="button">Özeti Excel'e aktar</button>
+          <button id="yazdirDugme" type="button">Yazdır</button>
+          <span class="kucuk">Gelir bankaya giren, gider bankadan çıkan paradır.</span>
+        </div>
+        <div class="tablo-sar"><table id="ozetTablo"></table></div>
+      </div>
+
+      <div data-panel="hareket" hidden>
+        <div class="satir-arac">
+          <label><input type="checkbox" id="yalnizBekleyen"> Yalnızca kalem bekleyenler</label>
+          <input type="text" id="ara" placeholder="Açıklamada ara…" aria-label="Açıklamada ara">
+          <span class="kucuk" id="hareketSayi"></span>
+        </div>
+        <div class="tablo-sar"><table id="hareketTablo"></table></div>
+      </div>
+
+      <div data-panel="kural" hidden>
+        <p class="kucuk">Açıklamada anahtar kelime geçen hareket, karşısındaki kaleme atanır. Kurallar bu tarayıcıda saklanır.</p>
+        <div class="kural-form">
+          <input type="text" id="kuralAnahtar" placeholder="Anahtar kelime (ör. kira)" aria-label="Anahtar kelime">
+          <select id="kuralKalem" aria-label="Kalem"></select>
+          <button id="kuralEkle" type="button" class="birincil">Kural ekle</button>
+          <button id="kuralSifirla" type="button">Varsayılan kurallara dön</button>
+        </div>
+        <div class="tablo-sar"><table id="kuralTablo"></table></div>
+      </div>
+    </section>
+  </div>
+  <p class="bos" id="bosMesaj">Henüz veri yok. Bir ekstre dosyası seçin ya da <b>Örnek veriyle dene</b> düğmesine basın.</p>
+</div></main>
+
+<footer>
+  Örnek veriler kurgusaldır. Bu araç muhasebe ya da vergi danışmanlığı yerine geçmez.
+  Kaynak kod ve geliştirme sürecinde kullanılan prompt'lar: <a href="https://github.com/veyselbaskani/ekstre-ozeti">github.com/veyselbaskani/ekstre-ozeti</a>
+</footer>
+
+<script>
+"use strict";
+/* ---------- Tanımlar ---------- */
+const KALEMLER = [
+  { ad: "Satış / Tahsilat", tur: "gelir" }, { ad: "Faiz Geliri", tur: "gelir" }, { ad: "Diğer Gelir", tur: "gelir" },
+  { ad: "Maaş", tur: "gider" }, { ad: "Kira", tur: "gider" }, { ad: "Elektrik-Su-Doğalgaz", tur: "gider" },
+  { ad: "Telefon-İnternet", tur: "gider" }, { ad: "Tedarikçi Ödemesi", tur: "gider" }, { ad: "Vergi-SGK", tur: "gider" },
+  { ad: "Kredi Kartı", tur: "gider" }, { ad: "Banka Masrafı", tur: "gider" }, { ad: "Akaryakıt", tur: "gider" },
+  { ad: "Nakit Çekim", tur: "gider" }, { ad: "Diğer Gider", tur: "gider" },
+];
+const VARSAYILAN_KURALLAR = [
+  ["maaş", "Maaş"], ["kira", "Kira"], ["elektrik", "Elektrik-Su-Doğalgaz"], ["doğalgaz", "Elektrik-Su-Doğalgaz"],
+  ["bedaş", "Elektrik-Su-Doğalgaz"], ["igdaş", "Elektrik-Su-Doğalgaz"], ["iski", "Elektrik-Su-Doğalgaz"],
+  ["turkcell", "Telefon-İnternet"], ["vodafone", "Telefon-İnternet"], ["telekom", "Telefon-İnternet"], ["internet", "Telefon-İnternet"],
+  ["sgk", "Vergi-SGK"], ["vergi", "Vergi-SGK"], ["kdv", "Vergi-SGK"], ["bağkur", "Vergi-SGK"],
+  ["k.kartı", "Kredi Kartı"], ["kredi kartı", "Kredi Kartı"], ["komisyon", "Banka Masrafı"], ["masraf", "Banka Masrafı"],
+  ["bsmv", "Banka Masrafı"], ["cari hesap ödemesi", "Tedarikçi Ödemesi"], ["akaryakıt", "Akaryakıt"], ["mazot", "Akaryakıt"],
+  ["faiz", "Faiz Geliri"], ["tahsilat", "Satış / Tahsilat"],
+].map(([anahtar, kalem]) => ({ anahtar, kalem }));
+const AYLAR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+const DEPO_ANAHTARI = "ekstre-ozeti-kurallar-v1";
+
+/* ---------- Durum ---------- */
+let hareketler = [];               // { id, tarih:"YYYY-AA-GG", aciklama, tutar, bakiye, kalem, kaynak:"kural"|"elle"|"bekliyor" }
+let kurallar = kurallariOku();
+let grafikAylik = null, grafikKalem = null;
+
+/* ---------- Yardımcılar ---------- */
+const $ = (s) => document.querySelector(s);
+const kucuk = (s) => String(s).toLocaleLowerCase("tr");
+const para = (n) => n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const kalemTuru = (ad) => (KALEMLER.find((k) => k.ad === ad) || {}).tur;
+const yuvarla = (n) => Math.round(n * 100) / 100;
+function kacir(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+function kurallariOku() {
+  try { const v = JSON.parse(localStorage.getItem(DEPO_ANAHTARI)); if (Array.isArray(v) && v.length) return v; } catch (e) { /* depolama yoksa varsayılan */ }
+  return VARSAYILAN_KURALLAR.map((k) => ({ ...k }));
+}
+function kurallariYaz() { try { localStorage.setItem(DEPO_ANAHTARI, JSON.stringify(kurallar)); } catch (e) { /* yalnızca bu oturumda geçerli olur */ } }
+
+/* Tutar okuma: sayı ya da "1.234,56" / "-1.234,56 TL" / "1,234.56" biçimli metin */
+function tutarOku(v) {
+  if (typeof v === "number") return isFinite(v) ? v : null;
+  let s = String(v).replace(/\s|TL|₺/gi, "");
+  if (!s) return null;
+  const eksi = /^-|-$|^\(.*\)$/.test(s);
+  s = s.replace(/[()\-+]/g, "");
+  if (s.includes(",") && s.includes(".")) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  else if (s.includes(",")) s = s.replace(",", ".");
+  const n = Number(s);
+  return isFinite(n) && s !== "" ? (eksi ? -n : n) : null;
+}
+/* Tarih okuma: Date, Excel seri numarası, GG.AA.YYYY, GG/AA/YYYY ya da YYYY-AA-GG */
+function tarihOku(v) {
+  const iso = (y, a, g) => (y > 1990 && a >= 1 && a <= 12 && g >= 1 && g <= 31) ? `${y}-${String(a).padStart(2, "0")}-${String(g).padStart(2, "0")}` : null;
+  if (v instanceof Date && !isNaN(v)) { const d = new Date(v.getTime() + 12 * 3600 * 1000); return iso(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()); }
+  if (typeof v === "number" && v > 30000 && v < 80000) { const d = new Date(Math.round((v - 25569) * 86400 * 1000)); return iso(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()); }
+  const s = String(v).trim();
+  let m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/); if (m) return iso(+m[3], +m[2], +m[1]);
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return iso(+m[1], +m[2], +m[3]);
+  return null;
+}
+
+/* ---------- Kalemlere ayırma ---------- */
+function kalemBul(aciklama, tutar) {
+  const a = kucuk(aciklama);
+  for (const k of kurallar) {
+    if (!a.includes(kucuk(k.anahtar))) continue;
+    const tur = kalemTuru(k.kalem);
+    if ((tur === "gelir" && tutar > 0) || (tur === "gider" && tutar < 0)) return { kalem: k.kalem, kaynak: "kural" };
+  }
+  if (tutar > 0) return { kalem: "Satış / Tahsilat", kaynak: "kural" };       // giren para için varsayılan
+  if (a.includes("nakit çekim") || a.includes("atm")) return { kalem: "Nakit Çekim", kaynak: "bekliyor" };
+  return { kalem: "Diğer Gider", kaynak: "bekliyor" };
+}
+function yenidenAyir() { for (const h of hareketler) if (h.kaynak !== "elle") Object.assign(h, kalemBul(h.aciklama, h.tutar)); }
+
+/* ---------- Dosya okuma ---------- */
+function satirlardanHareket(satirlar) {
+  const eslesir = (h, re) => re.test(kucuk(h).trim());
+  let bas = -1, kol = null;
+  for (let i = 0; i < Math.min(satirlar.length, 40); i++) {
+    const r = satirlar[i].map((x) => String(x ?? ""));
+    const tarih = r.findIndex((h) => eslesir(h, /tarih/));
+    const acik = r.findIndex((h) => eslesir(h, /açıklama|aciklama/));
+    if (tarih < 0 || acik < 0) continue;
+    kol = { tarih, acik,
+      tutar: r.findIndex((h) => eslesir(h, /^(işlem )?tutar/)),
+      borc: r.findIndex((h) => eslesir(h, /^(borç|borc|çıkan|giden)/)),
+      alacak: r.findIndex((h) => eslesir(h, /^(alacak|giren|gelen)/)),
+      bakiye: r.findIndex((h) => eslesir(h, /bakiye/)) };
+    bas = i; break;
+  }
+  if (bas < 0) throw new Error("Başlık satırı bulunamadı. Dosyada Tarih ve Açıklama sütunları olmalı.");
+  if (kol.tutar < 0 && kol.borc < 0 && kol.alacak < 0) throw new Error("Tutar (ya da Borç / Alacak) sütunu bulunamadı.");
+  const sonuc = [];
+  for (const r of satirlar.slice(bas + 1)) {
+    const tarih = tarihOku(r[kol.tarih]); if (!tarih) continue;
+    let tutar = null;
+    if (kol.tutar >= 0) tutar = tutarOku(r[kol.tutar]);
+    else tutar = (tutarOku(r[kol.alacak] ?? "") || 0) - Math.abs(tutarOku(r[kol.borc] ?? "") || 0);
+    if (tutar === null || tutar === 0) continue;
+    const bakiye = kol.bakiye >= 0 ? tutarOku(r[kol.bakiye]) : null;
+    sonuc.push({ tarih, aciklama: String(r[kol.acik] ?? "").trim(), tutar: yuvarla(tutar), bakiye: bakiye === null ? null : yuvarla(bakiye) });
+  }
+  return sonuc;
+}
+function hareketEkle(liste) {
+  const anahtar = (h) => [h.tarih, h.aciklama, h.tutar, h.bakiye].join("|");
+  const var_ = new Set(hareketler.map(anahtar));
+  let eklenen = 0, tekrar = 0;
+  for (const h of liste) {
+    const a = anahtar(h);
+    if (var_.has(a)) { tekrar++; continue; }
+    var_.add(a);
+    hareketler.push({ id: hareketler.length + 1, ...h, ...kalemBul(h.aciklama, h.tutar) });
+    eklenen++;
+  }
+  hareketler.sort((x, y) => x.tarih.localeCompare(y.tarih) || x.id - y.id);
+  return { eklenen, tekrar };
+}
+async function dosyalariOku(dosyalar) {
+  let eklenen = 0, tekrar = 0; const hatalar = [];
+  for (const d of dosyalar) {
+    try {
+      const wb = XLSX.read(await d.arrayBuffer(), { type: "array", cellDates: true });
+      const satirlar = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" });
+      const s = hareketEkle(satirlardanHareket(satirlar)); eklenen += s.eklenen; tekrar += s.tekrar;
+    } catch (e) { hatalar.push(`${d.name}: ${e.message}`); }
+  }
+  bildir(eklenen, tekrar, hatalar); ciz();
+}
+function bildir(eklenen, tekrar, hatalar = []) {
+  const bekleyen = hareketler.filter((h) => h.kaynak === "bekliyor").length;
+  const el = $("#durum"); el.style.display = "block"; el.classList.toggle("hata", hatalar.length > 0 && eklenen === 0);
+  const parcalar = [`${eklenen} yeni hareket eklendi`];
+  if (tekrar) parcalar.push(`${tekrar} hareket daha önce yüklendiği için atlandı`);
+  if (bekleyen) parcalar.push(`${bekleyen} hareket kalem seçmenizi bekliyor`);
+  el.textContent = (hatalar.length ? hatalar.join(" · ") + " — " : "") + parcalar.join("; ") + ".";
+}
+
+/* ---------- Kurgusal örnek veri ---------- */
+function ornekVeri() {
+  const H = [], aylar = [["09", "EYLÜL", 1.00], ["10", "EKİM", 1.08], ["11", "KASIM", 0.94]];
+  for (const [m, ad, k] of aylar) {
+    const r = (x) => yuvarla(x * k);
+    H.push([`03.${m}.2026`, "CARİ ÖDEME ABC KONFEKSİYON A.Ş.", r(850000)], [`05.${m}.2026`, `MAAŞ ÖDEMESİ ${ad} 2026`, -r(310000)],
+      [`06.${m}.2026`, "Kira ödemesi işyeri", -45000], [`08.${m}.2026`, "CARİ HESAP ÖDEMESİ YILDIZ İPLİK SAN.", -r(265000)],
+      [`10.${m}.2026`, "BEDAŞ Elektrik Fatura tahsilatı", -r(18750)], [`10.${m}.2026`, "İGDAŞ Doğalgaz Fatura", -r(6300)],
+      [`12.${m}.2026`, "Turkcell fatura ödemesi", -1450], [`15.${m}.2026`, "CARİ ÖDEME DELTA GİYİM LTD. ŞTİ.", r(420000)],
+      [`17.${m}.2026`, "ATM Nakit Çekim", -r(50000)], [`20.${m}.2026`, "K.Kartı Ödeme", -r(32000)],
+      [`23.${m}.2026`, "SGK Prim İşveren ödemesi", -r(96500)], [`26.${m}.2026`, "Vergi ödemesi KDV", -r(54200)], [`26.${m}.2026`, "EFT Komisyon", -85]);
+  }
+  let b = 125000;
+  return H.map(([t, a, tu]) => { b = yuvarla(b + tu); return { tarih: tarihOku(t), aciklama: a, tutar: tu, bakiye: b }; });
+}
+
+/* ---------- Hesap ---------- */
+function ozetHesapla() {
+  const aylar = [...new Set(hareketler.map((h) => h.tarih.slice(0, 7)))].sort();
+  const satir = new Map();          // kalem -> { ay -> tutar }
+  for (const h of hareketler) {
+    const ay = h.tarih.slice(0, 7);
+    if (!satir.has(h.kalem)) satir.set(h.kalem, {});
+    satir.get(h.kalem)[ay] = yuvarla((satir.get(h.kalem)[ay] || 0) + Math.abs(h.tutar));
+  }
+  const grup = (tur) => KALEMLER.filter((k) => k.tur === tur && satir.has(k.ad)).map((k) => ({ ad: k.ad, aylik: aylar.map((a) => satir.get(k.ad)[a] || 0) }));
+  const gelir = grup("gelir"), gider = grup("gider");
+  const topla = (g) => aylar.map((_, i) => yuvarla(g.reduce((t, s) => t + s.aylik[i], 0)));
+  const tGelir = topla(gelir), tGider = topla(gider);
+  return { aylar, gelir, gider, tGelir, tGider, net: tGelir.map((g, i) => yuvarla(g - tGider[i])) };
+}
+const ayAdi = (a) => `${AYLAR[+a.slice(5) - 1]} ${a.slice(0, 4)}`;
+const toplam = (d) => yuvarla(d.reduce((t, x) => t + x, 0));
+
+/* ---------- Çizim ---------- */
+function ciz() {
+  const var_ = hareketler.length > 0;
+  $("#sonuclar").hidden = !var_; $("#bosMesaj").hidden = var_;
+  if (!var_) return;
+  const o = ozetHesapla();
+  const tg = toplam(o.tGelir), td = toplam(o.tGider);
+  $("#kGelir").textContent = para(tg); $("#kGider").textContent = para(td);
+  $("#kNet").textContent = para(yuvarla(tg - td)); $("#kNet").className = tg - td >= 0 ? "gelir" : "gider";
+  $("#kBekleyen").textContent = hareketler.filter((h) => h.kaynak === "bekliyor").length;
+  ozetCiz(o); hareketCiz(); kuralCiz(); grafikCiz(o);
+}
+function ozetCiz(o) {
+  const hucre = (d) => d.map((x) => `<td class="sayi">${para(x)}</td>`).join("") + `<td class="sayi"><b>${para(toplam(d))}</b></td>`;
+  const bolum = (ad, satirlar) => `<tr class="grup"><td colspan="${o.aylar.length + 2}">${ad}</td></tr>` + satirlar.map((s) => `<tr><td>${kacir(s.ad)}</td>${hucre(s.aylik)}</tr>`).join("");
+  $("#ozetTablo").innerHTML = `<thead><tr><th>Kalem</th>${o.aylar.map((a) => `<th class="sayi">${ayAdi(a)}</th>`).join("")}<th class="sayi">Toplam</th></tr></thead><tbody>` +
+    bolum("Gelir", o.gelir) + bolum("Gider", o.gider) +
+    `<tr class="toplam"><td>Toplam gelir</td>${hucre(o.tGelir)}</tr><tr class="toplam"><td>Toplam gider</td>${hucre(o.tGider)}</tr><tr class="toplam"><td>Net (gelir − gider)</td>${hucre(o.net)}</tr></tbody>`;
+}
+function secenekler(secili, isaret) {
+  const uygun = KALEMLER.filter((k) => (isaret > 0 ? k.tur === "gelir" : k.tur === "gider"));
+  return uygun.map((k) => `<option${k.ad === secili ? " selected" : ""}>${kacir(k.ad)}</option>`).join("");
+}
+function hareketCiz() {
+  const yalniz = $("#yalnizBekleyen").checked, ara = kucuk($("#ara").value.trim());
+  const liste = hareketler.filter((h) => (!yalniz || h.kaynak === "bekliyor") && (!ara || kucuk(h.aciklama).includes(ara)));
+  $("#hareketSayi").textContent = `${liste.length} / ${hareketler.length} hareket`;
+  const etiket = { kural: "kural", elle: "elle seçildi", bekliyor: "kalem seçin" };
+  $("#hareketTablo").innerHTML = `<thead><tr><th>Tarih</th><th>Açıklama</th><th class="sayi">Giren</th><th class="sayi">Çıkan</th><th>Kalem</th><th>Durum</th></tr></thead><tbody>` +
+    liste.map((h) => `<tr class="${h.kaynak === "bekliyor" ? "bekliyor" : ""}"><td>${h.tarih.split("-").reverse().join(".")}</td><td class="aciklama">${kacir(h.aciklama)}</td>
+      <td class="sayi gelir">${h.tutar > 0 ? para(h.tutar) : ""}</td><td class="sayi gider">${h.tutar < 0 ? para(-h.tutar) : ""}</td>
+      <td><select data-id="${h.id}" aria-label="Kalem: ${kacir(h.aciklama)}">${secenekler(h.kalem, h.tutar)}</select></td>
+      <td><span class="etiket ${h.kaynak}">${etiket[h.kaynak]}</span></td></tr>`).join("") + "</tbody>";
+}
+function kuralCiz() {
+  $("#kuralKalem").innerHTML = KALEMLER.map((k) => `<option>${kacir(k.ad)}</option>`).join("");
+  $("#kuralTablo").innerHTML = `<thead><tr><th>Anahtar kelime</th><th>Kalem</th><th>Tür</th><th></th></tr></thead><tbody>` +
+    kurallar.map((k, i) => `<tr><td>${kacir(k.anahtar)}</td><td>${kacir(k.kalem)}</td><td>${kalemTuru(k.kalem) || ""}</td><td><button type="button" data-sil="${i}" aria-label="${kacir(k.anahtar)} kuralını sil">Sil</button></td></tr>`).join("") + "</tbody>";
+}
+function grafikCiz(o) {
+  if (typeof Chart === "undefined") return;
+  const eksen = { ticks: { callback: (v) => Number(v).toLocaleString("tr-TR") } };
+  const ipucu = { callbacks: { label: (c) => `${c.dataset.label ? c.dataset.label + ": " : ""}${para(c.parsed.y ?? c.parsed.x)} TL` } };
+  if (grafikAylik) grafikAylik.destroy(); if (grafikKalem) grafikKalem.destroy();
+  grafikAylik = new Chart($("#gAylik"), { type: "bar",
+    data: { labels: o.aylar.map(ayAdi), datasets: [
+      { label: "Gelir", data: o.tGelir, backgroundColor: "#0f8a5f", borderRadius: 4 },
+      { label: "Gider", data: o.tGider, backgroundColor: "#c2571a", borderRadius: 4 }] },
+    options: { maintainAspectRatio: false, animation: false, plugins: { tooltip: ipucu, legend: { position: "bottom" } }, scales: { y: { beginAtZero: true, ...eksen } } } });
+  const g = o.gider.map((s) => ({ ad: s.ad, t: toplam(s.aylik) })).sort((a, b) => b.t - a.t);
+  grafikKalem = new Chart($("#gKalem"), { type: "bar",
+    data: { labels: g.map((x) => x.ad), datasets: [{ label: "Gider", data: g.map((x) => x.t), backgroundColor: "#2f5597", borderRadius: 4 }] },
+    options: { indexAxis: "y", maintainAspectRatio: false, animation: false, plugins: { tooltip: ipucu, legend: { display: false } }, scales: { x: { beginAtZero: true, ...eksen } } } });
+}
+
+/* ---------- Dışa aktarma ---------- */
+function exceleAktar() {
+  const o = ozetHesapla();
+  const satir = (ad, d) => [ad, ...d, toplam(d)];
+  const aoa = [["Gelir-Gider Özeti (TL)"], [], ["Kalem", ...o.aylar.map(ayAdi), "Toplam"], ["GELİR"], ...o.gelir.map((s) => satir(s.ad, s.aylik)),
+    ["GİDER"], ...o.gider.map((s) => satir(s.ad, s.aylik)), [], satir("Toplam gelir", o.tGelir), satir("Toplam gider", o.tGider), satir("Net (gelir − gider)", o.net)];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "Özet");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Tarih", "Açıklama", "Tutar", "Kalem", "Durum"], ...hareketler.map((h) => [h.tarih, h.aciklama, h.tutar, h.kalem, h.kaynak])]), "Hareketler");
+  XLSX.writeFile(wb, "gelir-gider-ozeti.xlsx");
+}
+
+/* ---------- Olaylar ---------- */
+$("#dosya").addEventListener("change", (e) => { if (e.target.files.length) dosyalariOku([...e.target.files]).then(() => { e.target.value = ""; }); });
+$("#ornekDugme").addEventListener("click", () => { const s = hareketEkle(ornekVeri()); bildir(s.eklenen, s.tekrar); ciz(); });
+$("#temizleDugme").addEventListener("click", () => { hareketler = []; $("#durum").style.display = "none"; ciz(); });
+$("#excelDugme").addEventListener("click", exceleAktar);
+$("#yazdirDugme").addEventListener("click", () => window.print());
+$("#yalnizBekleyen").addEventListener("change", hareketCiz);
+$("#ara").addEventListener("input", hareketCiz);
+document.querySelectorAll(".sekmeler button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".sekmeler button").forEach((x) => x.setAttribute("aria-selected", x === b));
+  document.querySelectorAll("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== b.dataset.sekme; });
+}));
+$("#hareketTablo").addEventListener("change", (e) => {
+  const id = Number(e.target.dataset.id); if (!id) return;
+  const h = hareketler.find((x) => x.id === id); h.kalem = e.target.value; h.kaynak = "elle"; ciz();
+});
+$("#kuralEkle").addEventListener("click", () => {
+  const anahtar = $("#kuralAnahtar").value.trim(); if (anahtar.length < 2) { $("#kuralAnahtar").focus(); return; }
+  kurallar.unshift({ anahtar, kalem: $("#kuralKalem").value }); kurallariYaz(); $("#kuralAnahtar").value = ""; yenidenAyir(); ciz();
+});
+$("#kuralSifirla").addEventListener("click", () => { kurallar = VARSAYILAN_KURALLAR.map((k) => ({ ...k })); kurallariYaz(); yenidenAyir(); ciz(); });
+$("#kuralTablo").addEventListener("click", (e) => {
+  const i = e.target.dataset.sil; if (i === undefined) return;
+  kurallar.splice(Number(i), 1); kurallariYaz(); yenidenAyir(); ciz();
+});
+kuralCiz();
+</script>
+</body>
+</html>
